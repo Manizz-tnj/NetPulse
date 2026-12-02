@@ -1,0 +1,23 @@
+FROM redis:7-alpine
+
+RUN apk add --no-cache \
+    iproute2 \
+    iptables \
+    bridge-utils \
+    net-snmp \
+    net-snmp-tools \
+    openssh \
+    nginx \
+    iperf3 \
+    tcpdump \
+    curl \
+    bind-tools
+
+COPY configs/nginx-web.conf /etc/nginx/http.d/default.conf
+COPY scripts/gen_snmpd.sh /usr/local/bin/gen_snmpd.sh
+COPY scripts/entrypoint-node.sh /usr/local/bin/entrypoint-node.sh
+
+RUN sed -i 's/\r$//' /usr/local/bin/gen_snmpd.sh /usr/local/bin/entrypoint-node.sh && \
+    chmod +x /usr/local/bin/gen_snmpd.sh /usr/local/bin/entrypoint-node.sh
+
+ENTRYPOINT ["/usr/local/bin/entrypoint-node.sh"]

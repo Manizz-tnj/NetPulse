@@ -1,0 +1,88 @@
+{
+  "network_name": "enterprise_lan",
+  "cidr": "192.168.10.0/24",
+  "docker_bridge_gateway": "192.168.10.254",
+  "logical_gateway": "192.168.10.1",
+  "nodes": [
+    {
+      "container_name": "lab-router",
+      "name": "Core-Router-01",
+      "hostname": "router.lab.internal",
+      "ip": "192.168.10.1",
+      "device_type": "Router",
+      "os_info": "Alpine Linux 3.20 (Net-SNMP + dnsmasq + iproute2)",
+      "snmp_enabled": true,
+      "services": [53, 22, 5201]
+    },
+    {
+      "container_name": "lab-switch",
+      "name": "Core-Switch-01",
+      "hostname": "switch.lab.internal",
+      "ip": "192.168.10.2",
+      "device_type": "Switch",
+      "os_info": "Alpine Linux 3.20 (Linux Bridge + Net-SNMP)",
+      "snmp_enabled": true,
+      "services": []
+    },
+    {
+      "container_name": "lab-web",
+      "name": "Enterprise-Web-01",
+      "hostname": "web.lab.internal",
+      "ip": "192.168.10.10",
+      "device_type": "Linux Server",
+      "os_info": "Alpine Linux 3.20 (Nginx + Net-SNMP)",
+      "snmp_enabled": true,
+      "services": [80, 22, 5201]
+    },
+    {
+      "container_name": "lab-db",
+      "name": "Enterprise-DB-01",
+      "hostname": "db.lab.internal",
+      "ip": "192.168.10.20",
+      "device_type": "Linux Server",
+      "os_info": "Alpine Linux 3.20 (PostgreSQL 16 + Net-SNMP)",
+      "snmp_enabled": true,
+      "services": [5432]
+    },
+    {
+      "container_name": "lab-client1",
+      "name": "Workstation-01",
+      "hostname": "client1.lab.internal",
+      "ip": "192.168.10.30",
+      "device_type": "Workstation",
+      "os_info": "Alpine Linux 3.20 (Net-SNMP + iperf3)",
+      "snmp_enabled": true,
+      "services": []
+    },
+    {
+      "container_name": "lab-client2",
+      "name": "Workstation-02",
+      "hostname": "client2.lab.internal",
+      "ip": "192.168.10.40",
+      "device_type": "Workstation",
+      "os_info": "Alpine Linux 3.20 (No SNMP)",
+      "snmp_enabled": false,
+      "services": []
+    },
+    {
+      "container_name": "lab-agent",
+      "name": "Monitoring-Agent-01",
+      "hostname": "agent.lab.internal",
+      "ip": "192.168.10.50",
+      "device_type": "Linux Server",
+      "os_info": "Python 3.12-Alpine (psutil telemetry agent)",
+      "snmp_enabled": false,
+      "agent_url": "http://192.168.10.50:8081",
+      "services": [8081]
+    }
+  ],
+  "links": [
+    {"source": "192.168.10.1", "target": "192.168.10.2", "type": "uplink", "bandwidth_mbps": 1000},
+    {"source": "192.168.10.2", "target": "192.168.10.10", "type": "access", "bandwidth_mbps": 1000},
+    {"source": "192.168.10.2", "target": "192.168.10.20", "type": "access", "bandwidth_mbps": 1000},
+    {"source": "192.168.10.2", "target": "192.168.10.30", "type": "access", "bandwidth_mbps": 1000},
+    {"source": "192.168.10.2", "target": "192.168.10.40", "type": "access", "bandwidth_mbps": 1000},
+    {"source": "192.168.10.2", "target": "192.168.10.50", "type": "management", "bandwidth_mbps": 1000},
+    {"source": "192.168.10.2", "target": "192.168.10.100", "type": "management", "bandwidth_mbps": 1000}
+  ]
+}

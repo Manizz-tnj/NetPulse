@@ -1,0 +1,24 @@
+FROM redis:7-alpine
+
+RUN apk add --no-cache \
+    iproute2 \
+    iptables \
+    net-snmp \
+    net-snmp-tools \
+    dnsmasq \
+    openssh \
+    iperf3 \
+    tcpdump \
+    curl \
+    bind-tools
+
+COPY configs/dnsmasq.conf /etc/dnsmasq.conf
+COPY scripts/gen_snmpd.sh /usr/local/bin/gen_snmpd.sh
+COPY scripts/entrypoint-router.sh /usr/local/bin/entrypoint-router.sh
+
+RUN sed -i 's/\r$//' /usr/local/bin/gen_snmpd.sh /usr/local/bin/entrypoint-router.sh && \
+    chmod +x /usr/local/bin/gen_snmpd.sh /usr/local/bin/entrypoint-router.sh
+
+EXPOSE 53/udp 53/tcp 161/udp 22/tcp 5201/tcp
+
+ENTRYPOINT ["/usr/local/bin/entrypoint-router.sh"]

@@ -1,0 +1,170 @@
+name: netpulse-lab
+
+networks:
+  enterprise_lan:
+    name: netpulse_enterprise_lan
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 192.168.10.0/24
+          gateway: 192.168.10.254
+
+services:
+  lab-router:
+    build:
+      context: .
+      dockerfile: images/Dockerfile.router
+    container_name: lab-router
+    hostname: router.lab.internal
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    sysctls:
+      net.ipv4.ip_forward: 1
+    environment:
+      NODE_HOSTNAME: router.lab.internal
+      NODE_SYS_DESCR: "NetPulse Virtual Enterprise Router (Alpine/iproute2/dnsmasq)"
+      NODE_LOCATION: "Core-Rack-A1"
+      SNMP_V2_COMMUNITY: ${SNMP_V2_COMMUNITY}
+      SNMP_V3_USER: ${SNMP_V3_USER}
+      SNMP_V3_AUTH_PASS: ${SNMP_V3_AUTH_PASS}
+      SNMP_V3_PRIV_PASS: ${SNMP_V3_PRIV_PASS}
+    mem_limit: 48m
+    networks:
+      enterprise_lan:
+        ipv4_address: 192.168.10.1
+
+  lab-switch:
+    build:
+      context: .
+      dockerfile: images/Dockerfile.node
+    container_name: lab-switch
+    hostname: switch.lab.internal
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      NODE_ROLE: switch
+      NODE_HOSTNAME: switch.lab.internal
+      NODE_SYS_DESCR: "NetPulse Virtual L2 Access Switch (Linux Bridge + Net-SNMP)"
+      NODE_LOCATION: "Core-Rack-A2"
+      ENABLE_SNMP: "true"
+      SNMP_V2_COMMUNITY: ${SNMP_V2_COMMUNITY}
+      SNMP_V3_USER: ${SNMP_V3_USER}
+      SNMP_V3_AUTH_PASS: ${SNMP_V3_AUTH_PASS}
+      SNMP_V3_PRIV_PASS: ${SNMP_V3_PRIV_PASS}
+    mem_limit: 32m
+    networks:
+      enterprise_lan:
+        ipv4_address: 192.168.10.2
+
+  lab-web:
+    build:
+      context: .
+      dockerfile: images/Dockerfile.node
+    container_name: lab-web
+    hostname: web.lab.internal
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      NODE_ROLE: web
+      NODE_HOSTNAME: web.lab.internal
+      NODE_SYS_DESCR: "Enterprise Linux Web Server (Nginx 1.26 + Net-SNMP)"
+      NODE_LOCATION: "App-Tier-B1"
+      ENABLE_SNMP: "true"
+      SNMP_V2_COMMUNITY: ${SNMP_V2_COMMUNITY}
+      SNMP_V3_USER: ${SNMP_V3_USER}
+      SNMP_V3_AUTH_PASS: ${SNMP_V3_AUTH_PASS}
+      SNMP_V3_PRIV_PASS: ${SNMP_V3_PRIV_PASS}
+    mem_limit: 48m
+    networks:
+      enterprise_lan:
+        ipv4_address: 192.168.10.10
+
+  lab-db:
+    build:
+      context: .
+      dockerfile: images/Dockerfile.db
+    container_name: lab-db
+    hostname: db.lab.internal
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      NODE_HOSTNAME: db.lab.internal
+      NODE_SYS_DESCR: "Enterprise Database Server (PostgreSQL 16 + Net-SNMP)"
+      NODE_LOCATION: "Data-Tier-C1"
+      SNMP_V2_COMMUNITY: ${SNMP_V2_COMMUNITY}
+      SNMP_V3_USER: ${SNMP_V3_USER}
+      SNMP_V3_AUTH_PASS: ${SNMP_V3_AUTH_PASS}
+      SNMP_V3_PRIV_PASS: ${SNMP_V3_PRIV_PASS}
+      LAB_DB_USER: ${LAB_DB_USER}
+      LAB_DB_PASSWORD: ${LAB_DB_PASSWORD}
+      LAB_DB_NAME: ${LAB_DB_NAME}
+    mem_limit: 96m
+    networks:
+      enterprise_lan:
+        ipv4_address: 192.168.10.20
+
+  lab-client1:
+    build:
+      context: .
+      dockerfile: images/Dockerfile.node
+    container_name: lab-client1
+    hostname: client1.lab.internal
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      NODE_ROLE: client1
+      NODE_HOSTNAME: client1.lab.internal
+      NODE_SYS_DESCR: "Enterprise Workstation 01 (Alpine Linux + Net-SNMP)"
+      NODE_LOCATION: "Floor-2-Desk-10"
+      ENABLE_SNMP: "true"
+      SNMP_V2_COMMUNITY: ${SNMP_V2_COMMUNITY}
+      SNMP_V3_USER: ${SNMP_V3_USER}
+      SNMP_V3_AUTH_PASS: ${SNMP_V3_AUTH_PASS}
+      SNMP_V3_PRIV_PASS: ${SNMP_V3_PRIV_PASS}
+    mem_limit: 32m
+    networks:
+      enterprise_lan:
+        ipv4_address: 192.168.10.30
+
+  lab-client2:
+    build:
+      context: .
+      dockerfile: images/Dockerfile.node
+    container_name: lab-client2
+    hostname: client2.lab.internal
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      NODE_ROLE: client2
+      NODE_HOSTNAME: client2.lab.internal
+      NODE_SYS_DESCR: "Enterprise Workstation 02 (SNMP Disabled)"
+      NODE_LOCATION: "Floor-2-Desk-14"
+      ENABLE_SNMP: "false"
+    mem_limit: 32m
+    networks:
+      enterprise_lan:
+        ipv4_address: 192.168.10.40
+
+  lab-agent:
+    build:
+      context: .
+      dockerfile: images/Dockerfile.agent
+    container_name: lab-agent
+    hostname: agent.lab.internal
+    restart: unless-stopped
+    environment:
+      NODE_HOSTNAME: agent.lab.internal
+      AGENT_PORT: 8081
+      AGENT_SHARED_TOKEN: ${AGENT_SHARED_TOKEN}
+    mem_limit: 48m
+    networks:
+      enterprise_lan:
+        ipv4_address: 192.168.10.50

@@ -1,0 +1,91 @@
+name: netpulse
+
+include:
+  - path: network-lab/docker-compose.yml
+    env_file: .env
+
+networks:
+  netpulse_mgmt:
+    driver: bridge
+  netpulse_enterprise_lan:
+    external: true
+    name: netpulse_enterprise_lan
+
+volumes:
+  netpulse_pg_data:
+
+services:
+  netpulse-db:
+    image: postgres:16-alpine
+    container_name: netpulse-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - netpulse_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 128m
+    networks:
+      - netpulse_mgmt
+
+  netpulse-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: netpulse-backend
+    hostname: netpulse.lab.internal
+    restart: unless-stopped
+    depends_on:
+      netpulse-db:
+        condition: service_healthy
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      NETPULSE_SECRET_KEY: ${NETPULSE_SECRET_KEY}
+      NETPULSE_FERNET_KEY: ${NETPULSE_FERNET_KEY}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      DEFAULT_POLL_INTERVAL_SECONDS: ${DEFAULT_POLL_INTERVAL_SECONDS}
+      DISCOVERY_CIDR: ${DISCOVERY_CIDR}
+      LAB_DNS_SERVER: ${LAB_DNS_SERVER}
+      LAB_DNS_TEST_DOMAIN: ${LAB_DNS_TEST_DOMAIN}
+      PACKET_CAPTURE_ENABLED: ${PACKET_CAPTURE_ENABLED}
+      PACKET_CAPTURE_INTERFACE: ${PACKET_CAPTURE_INTERFACE}
+      SNMP_V2_COMMUNITY: ${SNMP_V2_COMMUNITY}
+      SNMP_V3_USER: ${SNMP_V3_USER}
+      SNMP_V3_AUTH_PASS: ${SNMP_V3_AUTH_PASS}
+      SNMP_V3_PRIV_PASS: ${SNMP_V3_PRIV_PASS}
+      AGENT_SHARED_TOKEN: ${AGENT_SHARED_TOKEN}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "8000:8000"
+    mem_limit: 256m
+    networks:
+      netpulse_mgmt: {}
+      netpulse_enterprise_lan:
+        ipv4_address: 192.168.10.100
+
+  netpulse-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: netpulse-frontend
+    restart: unless-stopped
+    depends_on:
+      - netpulse-backend
+    ports:
+      - "3000:80"
+    mem_limit: 48m
+    networks:
+      - netpulse_mgmt
